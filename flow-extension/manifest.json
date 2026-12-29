@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FlowDownloader — YT, IG & TikTok na Aba",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "Baixe vídeos, músicas, playlists do YouTube, Reels/fotos/carrosséis do Instagram e vídeos do TikTok sem marca d'água direto na aba.",
   "permissions": [
     "activeTab",
@@ -14,6 +14,7 @@
     "scripting"
   ],
   "host_permissions": [
+    "https://*.youtube.com/*",
     "https://www.youtube.com/*",
     "https://m.youtube.com/*",
     "https://music.youtube.com/*",

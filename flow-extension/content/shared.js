@@ -215,19 +215,20 @@
       });
       entry.actions.appendChild(saveBtn);
     } else if (isError && needsCookies && retryPayload) {
+      const btnLabel = service === "yt" ? "Conectar Sessão YT e Tentar" : "Conectar Sessão IG e Tentar";
       const retryBtn = document.createElement("button");
       retryBtn.className = "flow-toast-btn";
-      retryBtn.style.background = "#e1306c";
+      retryBtn.style.background = service === "yt" ? "#e11d48" : "#e1306c";
       retryBtn.style.color = "#ffffff";
       retryBtn.type = "button";
-      retryBtn.textContent = "Conectar Sessão IG e Tentar";
+      retryBtn.textContent = btnLabel;
       retryBtn.addEventListener("click", async () => {
         retryBtn.disabled = true;
         retryBtn.textContent = "Conectando...";
         try {
           const resp = await sendMessageSafe({
             type: "FLOW_RETRY_WITH_COOKIES",
-            service: "ig",
+            service: service === "yt" ? "yt" : "ig",
             payload: retryPayload
           });
           if (!resp || !resp.ok) {
@@ -241,7 +242,7 @@
             return;
           }
           retryBtn.disabled = false;
-          retryBtn.textContent = "Conectar Sessão IG e Tentar";
+          retryBtn.textContent = btnLabel;
           entry.meta.textContent = err.message || String(err);
         }
       });

@@ -151,27 +151,31 @@
     }
   }
 
-  function updateIgSessionBar() {
-    if (state.service !== "ig") {
+  function updateSessionBar() {
+    if (state.service !== "ig" && state.service !== "yt") {
       els.igSessionBar.classList.add("hidden");
       return;
     }
-    const ig = state.health.ig;
-    if (!ig || !ig.online) {
+    const svc = state.service;
+    const status = state.health[svc];
+    if (!status || !status.online) {
       els.igSessionBar.classList.add("hidden");
       return;
     }
     els.igSessionBar.classList.remove("hidden");
-    const configured = Boolean(ig.health && ig.health.cookies_configured);
+    const isYt = svc === "yt";
+    const tag = isYt ? "YT" : "IG";
+    const configured = Boolean(status.health && status.health.cookies_configured);
+    els.syncIgCookiesBtn.classList.toggle("ig", !isYt);
     if (configured) {
-      els.igSessionText.textContent = "Sessão IG: Conectada (cookies ativos)";
+      els.igSessionText.textContent = `Sessão ${tag}: Conectada (cookies ativos)`;
       els.igSessionText.style.color = "#4ADE80";
-      els.syncIgCookiesBtn.textContent = "Atualizar Sessão";
+      els.syncIgCookiesBtn.textContent = `Atualizar ${tag}`;
       els.clearIgCookiesBtn.classList.remove("hidden");
     } else {
-      els.igSessionText.textContent = "Sessão IG: Anônima (pública)";
+      els.igSessionText.textContent = `Sessão ${tag}: Anônima (pública)`;
       els.igSessionText.style.color = "#9CA3AF";
-      els.syncIgCookiesBtn.textContent = "Conectar Sessão IG";
+      els.syncIgCookiesBtn.textContent = `Conectar Sessão ${tag}`;
       els.clearIgCookiesBtn.classList.add("hidden");
     }
   }
@@ -193,7 +197,7 @@
     els.previewBox.classList.add("hidden");
     syncQualityOptions();
     updateOfflineBanner();
-    updateIgSessionBar();
+    updateSessionBar();
   }
 
   function setMode(mode) {
@@ -271,7 +275,7 @@
 
     syncQualityOptions();
     updateOfflineBanner();
-    updateIgSessionBar();
+    updateSessionBar();
   }
 
   async function refreshQueue() {
@@ -348,6 +352,44 @@
           sendBg({ type: "FLOW_SAVE_FILE", service: task._service, taskId: task.task_id });
         });
         actions.appendChild(saveBtn);
+      } else if (
+        task.status === "Erro" &&
+        (task._service === "yt" || task._service === "ig") &&
+        /bot|sign in|confirma[cç][aã]o|cookies|sess[aã]o|login|resposta vazia/i.test(task.error_message || "")
+      ) {
+        const tag = task._service === "yt" ? "YT" : "IG";
+        const authBtn = document.createElement("button");
+        authBtn.type = "button";
+        authBtn.className = "mini-btn ig";
+        authBtn.textContent = `Conectar ${tag} e Tentar`;
+        authBtn.addEventListener("click", async () => {
+          authBtn.disabled = true;
+          authBtn.textContent = "Conectando...";
+          try {
+            const resp = await sendBg({
+              type: "FLOW_RETRY_WITH_COOKIES",
+              service: task._service,
+              payload: {
+                url: task.url,
+                media_type: task.media_type || "video",
+                quality_label: task.quality_label || (task._service === "yt" ? "Full HD (1080p)" : "Melhor qualidade (Original MP4)"),
+                embed_metadata: true,
+                download_playlist: Boolean(task.download_playlist),
+                title: task.title || task.url
+              },
+              tabId: state.activeTabId
+            });
+            if (!resp || !resp.ok) throw new Error(resp?.error || "Falha ao conectar sessão.");
+            showToast(`Sessão ${tag} conectada! Baixando novamente...`);
+            await refreshHealth();
+            await refreshQueue();
+          } catch (err) {
+            authBtn.disabled = false;
+            authBtn.textContent = `Conectar ${tag} e Tentar`;
+            showToast(err.message);
+          }
+        });
+        actions.appendChild(authBtn);
       } else if (!["Concluído", "Cancelado", "Erro"].includes(task.status)) {
         const cancelBtn = document.createElement("button");
         cancelBtn.type = "button";
@@ -407,11 +449,14 @@
   );
   els.refreshStatusBtn.addEventListener("click", refreshHealth);
   els.syncIgCookiesBtn.addEventListener("click", async () => {
+    const svc = state.service === "yt" ? "yt" : "ig";
+    const msgType = svc === "yt" ? "FLOW_SYNC_YT_COOKIES" : "FLOW_SYNC_IG_COOKIES";
+    const label = svc === "yt" ? "YouTube" : "Instagram";
     els.syncIgCookiesBtn.disabled = true;
     try {
-      const resp = await sendBg({ type: "FLOW_SYNC_IG_COOKIES" });
+      const resp = await sendBg({ type: msgType });
       if (!resp || !resp.ok) throw new Error(resp?.error || "Falha ao sincronizar cookies.");
-      showToast("Sessão do Instagram conectada!");
+      showToast(`Sessão do ${label} conectada!`);
       await refreshHealth();
     } catch (err) {
       showToast(err.message);
@@ -420,7 +465,9 @@
     }
   });
   els.clearIgCookiesBtn.addEventListener("click", async () => {
-    await sendBg({ type: "FLOW_CLEAR_IG_COOKIES" });
+    const svc = state.service === "yt" ? "yt" : "ig";
+    const msgType = svc === "yt" ? "FLOW_CLEAR_YT_COOKIES" : "FLOW_CLEAR_IG_COOKIES";
+    await sendBg({ type: msgType });
     showToast("Sessão removida.");
     await refreshHealth();
   });

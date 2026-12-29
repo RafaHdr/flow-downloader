@@ -61,6 +61,10 @@ class CreateDownloadRequest(BaseModel):
     title: str = ""
 
 
+class CookieSyncRequest(BaseModel):
+    cookies_txt: str
+
+
 def get_lan_ips() -> list[str]:
     """Discover local network IPv4 addresses reachable from Android/other PCs on Wi-Fi."""
     ips: list[str] = []
@@ -199,16 +203,70 @@ def create_web_app(
     def serve_icon() -> FileResponse:
         return FileResponse(WEB_DIR / "icon.svg", media_type="image/svg+xml")
 
+    def _cookies_configured(cfg: AppConfig) -> bool:
+        if cfg.cookie_source_label == "Arquivo cookies.txt":
+            return bool(cfg.cookie_file_path and Path(cfg.cookie_file_path).is_file())
+        return cfg.cookie_source_label != "Nenhum (Público)"
+
     @app.get("/api/health")
     def health() -> dict[str, Any]:
+        cfg = AppConfig.load()
         return {
             "app_name": APP_NAME,
             "version": APP_VERSION,
             "ffmpeg_ready": bool(detect_ffmpeg()),
             "js_runtimes": list(detect_js_runtimes().keys()),
             "auth_required": bool(_get_pin()),
+            "cookies_configured": _cookies_configured(cfg),
+            "cookie_source": cfg.cookie_source_label,
             "lan_ips": get_lan_ips(),
         }
+
+    @app.get("/api/cookies/status", dependencies=[Depends(verify_pin)])
+    def cookies_status() -> dict[str, Any]:
+        cfg = AppConfig.load()
+        return {
+            "configured": _cookies_configured(cfg),
+            "source": cfg.cookie_source_label,
+        }
+
+    @app.post("/api/cookies/sync", dependencies=[Depends(verify_pin)])
+    def sync_cookies(req: CookieSyncRequest) -> dict[str, Any]:
+        text = (req.cookies_txt or "").strip()
+        if not text or len(text) > 350_000:
+            raise HTTPException(status_code=400, detail="Conteúdo de cookies inválido.")
+        lower_text = text.lower()
+        if "youtube.com" not in lower_text and "google.com" not in lower_text:
+            raise HTTPException(status_code=400, detail="Nenhum cookie do YouTube encontrado.")
+
+        cookie_path = DATA_DIR / "youtube_cookies.txt"
+        cookie_path.parent.mkdir(parents=True, exist_ok=True)
+        cookie_path.write_text(text + "\n", encoding="utf-8")
+        if os.name != "nt":
+            os.chmod(cookie_path, 0o600)
+
+        cfg = AppConfig.load()
+        cfg.cookie_source_label = "Arquivo cookies.txt"
+        cfg.cookie_file_path = str(cookie_path)
+        cfg.save()
+
+        count = sum(1 for line in text.splitlines() if line and not line.startswith("#"))
+        has_auth = any(k in lower_text for k in ("\tsid\t", "\t__secure-1psid\t", "\t__secure-3psid\t", "\tlogin_info\t"))
+        return {"ok": True, "cookie_count": count, "has_session": has_auth}
+
+    @app.delete("/api/cookies/sync", dependencies=[Depends(verify_pin)])
+    def clear_synced_cookies() -> dict[str, Any]:
+        cookie_path = DATA_DIR / "youtube_cookies.txt"
+        if cookie_path.is_file():
+            try:
+                cookie_path.unlink()
+            except OSError:
+                pass
+        cfg = AppConfig.load()
+        cfg.cookie_source_label = "Nenhum (Público)"
+        cfg.cookie_file_path = ""
+        cfg.save()
+        return {"ok": True, "configured": False}
 
     @app.get("/api/options", dependencies=[Depends(verify_pin)])
     def options() -> dict[str, Any]:
@@ -224,8 +282,15 @@ def create_web_app(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        cfg = AppConfig.load()
         try:
-            info = await asyncio.to_thread(fetch_media_info, clean_url)
+            info = await asyncio.to_thread(
+                fetch_media_info,
+                clean_url,
+                None,
+                cfg.cookie_source_label,
+                cfg.cookie_file_path,
+            )
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Falha ao analisar link: {exc}") from exc
 
@@ -279,6 +344,7 @@ def create_web_app(
             if not selected_indices:
                 raise HTTPException(status_code=400, detail="Selecione pelo menos um item da playlist.")
 
+        cfg = AppConfig.load()
         # Isolate each web task into its own job folder to keep multi-user/Android ZIPs clean
         task = DownloadTask(
             url=clean_url,
@@ -291,6 +357,8 @@ def create_web_app(
             selected_indices=selected_indices,
             playlist_total=len(selected_indices) if selected_indices else None,
             title=req.title or clean_url,
+            cookie_source_label=cfg.cookie_source_label,
+            cookie_file_path=cfg.cookie_file_path,
         )
         task.output_dir = str(target_dir / task.task_id)
         manager.enqueue(task)

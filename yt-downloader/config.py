@@ -47,6 +47,15 @@ AUDIO_FORMAT_OPTIONS: dict[str, dict[str, str]] = {
     "OPUS": {"codec": "opus", "quality": "0", "ext": "opus"},
 }
 
+COOKIE_SOURCE_OPTIONS: dict[str, str] = {
+    "Nenhum (Público)": "none",
+    "Arquivo cookies.txt": "file",
+    "Navegador Firefox": "firefox",
+    "Navegador Chrome": "chrome",
+    "Navegador Edge": "edge",
+    "Navegador Brave": "brave",
+}
+
 
 @dataclass
 class AppConfig:
@@ -54,6 +63,8 @@ class AppConfig:
     media_type: str = "video"
     video_quality_label: str = "Full HD (1080p)"
     audio_format_label: str = "MP3 (320 kbps)"
+    cookie_source_label: str = "Nenhum (Público)"
+    cookie_file_path: str = ""
     embed_metadata: bool = True
     download_playlist: bool = False
     create_playlist_subfolder: bool = True
@@ -69,6 +80,8 @@ class AppConfig:
             self.video_quality_label = "Full HD (1080p)"
         if self.audio_format_label not in AUDIO_FORMAT_OPTIONS:
             self.audio_format_label = "MP3 (320 kbps)"
+        if self.cookie_source_label not in COOKIE_SOURCE_OPTIONS:
+            self.cookie_source_label = "Nenhum (Público)"
         if not isinstance(self.server_port, int) or not (1024 <= self.server_port <= 65535):
             self.server_port = 8765
         if not isinstance(self.server_pin, str):

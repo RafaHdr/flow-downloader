@@ -26,6 +26,7 @@ from downloader import (
     format_eta,
     format_speed,
     is_youtube_playlist_url,
+    translate_youtube_error,
     validate_url,
 )
 from server import EmbeddedWebServer, get_lan_ips, make_qr_pil_image
@@ -101,6 +102,27 @@ class DownloaderUnitTests(unittest.TestCase):
         self.assertIsNotNone(detect_ffmpeg())
         self.assertTrue(len(detect_js_runtimes()) >= 1)
 
+    def test_error_translation_and_cookies(self) -> None:
+        bot_err = translate_youtube_error(
+            "ERROR: [youtube] F1rnREldxLY: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies"
+        )
+        self.assertIn("Conectar Sessão YT", bot_err)
+        self.assertIn("cookies.txt", translate_youtube_error("Could not copy Chrome cookie database"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cf = Path(tmp) / "yt_cookies.txt"
+            cf.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
+            task = DownloadTask(
+                url="https://www.youtube.com/watch?v=abc",
+                media_type="video",
+                quality_label="Full HD (1080p)",
+                output_dir=tmp,
+                cookie_source_label="Arquivo cookies.txt",
+                cookie_file_path=str(cf),
+            )
+            opts = build_ydl_options(task, lambda _d: None, lambda _d: None)
+            self.assertEqual(opts["cookiefile"], str(cf))
+
     def test_build_playlist_and_audio_options(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             playlist_task = DownloadTask(
@@ -170,6 +192,28 @@ class DownloaderUnitTests(unittest.TestCase):
 
 
 class WebServerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from config import DATA_DIR
+
+        self._config_path = CONFIG_PATH
+        self._had_config = CONFIG_PATH.exists()
+        self._backup = CONFIG_PATH.read_text(encoding="utf-8") if self._had_config else None
+        self._yt_cookies = DATA_DIR / "youtube_cookies.txt"
+        self._had_cookies = self._yt_cookies.exists()
+        self._cookies_backup = (
+            self._yt_cookies.read_text(encoding="utf-8") if self._had_cookies else None
+        )
+
+    def tearDown(self) -> None:
+        if self._had_config and self._backup is not None:
+            self._config_path.write_text(self._backup, encoding="utf-8")
+        elif not self._had_config and self._config_path.exists():
+            self._config_path.unlink()
+        if self._had_cookies and self._cookies_backup is not None:
+            self._yt_cookies.write_text(self._cookies_backup, encoding="utf-8")
+        elif not self._had_cookies and self._yt_cookies.exists():
+            self._yt_cookies.unlink()
+
     def test_embedded_web_server_routes_and_pin(self) -> None:
         port = _free_port()
         pin = "4479"
@@ -202,6 +246,32 @@ class WebServerTests(unittest.TestCase):
                 opts = json.loads(resp.read().decode("utf-8"))
                 self.assertIn("MP3 (320 kbps)", opts["audio_formats"])
                 self.assertIn("Full HD (1080p)", opts["video_qualities"])
+
+            cookie_body = json.dumps(
+                {"cookies_txt": "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t9999999999\tLOGIN_INFO\tabc123\n"}
+            ).encode("utf-8")
+            sync_req = urllib.request.Request(
+                f"{base}/api/cookies/sync",
+                data=cookie_body,
+                headers={"X-TubeFlow-Pin": pin, "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(sync_req, timeout=5) as resp:
+                sync_res = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(sync_res["ok"])
+                self.assertTrue(sync_res["has_session"])
+
+            status_req = urllib.request.Request(f"{base}/api/cookies/status", headers={"X-TubeFlow-Pin": pin})
+            with urllib.request.urlopen(status_req, timeout=5) as resp:
+                self.assertTrue(json.loads(resp.read().decode("utf-8"))["configured"])
+
+            del_req = urllib.request.Request(
+                f"{base}/api/cookies/sync",
+                headers={"X-TubeFlow-Pin": pin},
+                method="DELETE",
+            )
+            with urllib.request.urlopen(del_req, timeout=5) as resp:
+                self.assertFalse(json.loads(resp.read().decode("utf-8"))["configured"])
 
             qr_img = make_qr_pil_image(f"http://127.0.0.1:{port}", size_px=128)
             self.assertEqual(qr_img.size, (128, 128))

@@ -22,7 +22,7 @@ from config import (
     VIDEO_QUALITY_OPTIONS,
     AppConfig,
 )
-from dialogs import PlaylistSelectorDialog, WebShareDialog
+from dialogs import CookiesDialog, PlaylistSelectorDialog, WebShareDialog
 from downloader import (
     DownloadManager,
     DownloadTask,
@@ -332,6 +332,19 @@ class TubeFlowApp(ctk.CTk):
 
         header_actions = ctk.CTkFrame(header, fg_color="transparent")
         header_actions.grid(row=0, column=1, sticky="e")
+
+        self.btn_cookies = ctk.CTkButton(
+            header_actions,
+            text="Cookies / Login",
+            width=124,
+            height=34,
+            corner_radius=8,
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            fg_color=BTN_SECONDARY,
+            hover_color=BTN_SECONDARY_HOVER,
+            command=self._open_cookies_dialog,
+        )
+        self.btn_cookies.pack(side="left", padx=(0, 8))
 
         ctk.CTkButton(
             header_actions,
@@ -703,9 +716,10 @@ class TubeFlowApp(ctk.CTk):
         ffmpeg_ok = bool(detect_ffmpeg())
         js_runtimes = detect_js_runtimes()
         js_text = ", ".join(js_runtimes.keys()) if js_runtimes else "nenhum"
+        cookie_txt = self.config_data.cookie_source_label
         if ffmpeg_ok:
             self.env_label.configure(
-                text=f"FFmpeg pronto  •  Runtime JS: {js_text}  •  Vídeos MP4 e Músicas MP3/FLAC/M4A",
+                text=f"FFmpeg pronto  •  JS: {js_text}  •  Acesso: {cookie_txt}",
                 text_color=TEXT_MUTED,
             )
         else:
@@ -793,6 +807,9 @@ class TubeFlowApp(ctk.CTk):
         self.log_text.see("end")
         self.log_text.configure(state="disabled")
 
+    def _open_cookies_dialog(self) -> None:
+        CookiesDialog(self, self.config_data, on_saved=self._check_environment)
+
     def _open_web_share_dialog(self) -> None:
         if self._share_dialog is not None and self._share_dialog.winfo_exists():
             self._share_dialog.focus()
@@ -836,9 +853,17 @@ class TubeFlowApp(ctk.CTk):
         self.preview_meta.configure(text="Consultando metadados do YouTube...")
         self.preview_qualities.configure(text="")
 
+        cookie_src = self.config_data.cookie_source_label
+        cookie_file = self.config_data.cookie_file_path
+
         def worker() -> None:
             try:
-                info = fetch_media_info(url, on_log=lambda m: self._ui_queue.put(("log", {"message": m})))
+                info = fetch_media_info(
+                    url,
+                    on_log=lambda m: self._ui_queue.put(("log", {"message": m})),
+                    cookie_source_label=cookie_src,
+                    cookie_file_path=cookie_file,
+                )
                 self._ui_queue.put(("info_loaded", info))
                 if info.thumbnail_url:
                     self._fetch_thumbnail(info.thumbnail_url)
@@ -900,6 +925,8 @@ class TubeFlowApp(ctk.CTk):
             selected_indices=selected_indices,
             playlist_total=playlist_total,
             title=title,
+            cookie_source_label=self.config_data.cookie_source_label,
+            cookie_file_path=self.config_data.cookie_file_path,
         )
         self._manager.enqueue(task)
 
@@ -1045,6 +1072,8 @@ class TubeFlowApp(ctk.CTk):
             selected_indices=old_task.selected_indices,
             playlist_total=old_task.playlist_total,
             title=old_task.title,
+            cookie_source_label=self.config_data.cookie_source_label,
+            cookie_file_path=self.config_data.cookie_file_path,
         )
         self._manager.enqueue(new_task)
 

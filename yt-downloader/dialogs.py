@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
+from tkinter import filedialog
 from typing import Callable
 
 import customtkinter as ctk
 
-from config import AppConfig
+from config import COOKIE_SOURCE_OPTIONS, AppConfig
 from downloader import PlaylistEntry
 from server import EmbeddedWebServer, get_lan_ips, make_qr_pil_image
 
@@ -182,6 +184,154 @@ class PlaylistSelectorDialog(ctk.CTkToplevel):
     def _confirm(self) -> None:
         chosen = {idx for idx, var in self._checkbox_vars.items() if var.get()}
         self._on_apply(chosen)
+        self.destroy()
+
+
+class CookiesDialog(ctk.CTkToplevel):
+    """Configure optional browser cookies or cookies.txt for YouTube anti-bot checks or private lists."""
+
+    def __init__(
+        self,
+        master: ctk.CTk,
+        config_data: AppConfig,
+        on_saved: Callable[[], None],
+    ) -> None:
+        super().__init__(master, fg_color=BG_WINDOW)
+        self.title("Cookies / Sessão do YouTube")
+        self.geometry("540x380")
+        self.resizable(False, False)
+        self.transient(master)
+        self.grab_set()
+
+        self._config_data = config_data
+        self._on_saved = on_saved
+        self.grid_columnconfigure(0, weight=1)
+
+        ctk.CTkLabel(
+            self,
+            text="Autenticação Opcional do YouTube",
+            font=ctk.CTkFont(family="Segoe UI", size=17, weight="bold"),
+            text_color=TEXT_PRIMARY,
+        ).grid(row=0, column=0, padx=20, pady=(16, 4), sticky="w")
+
+        ctk.CTkLabel(
+            self,
+            text=(
+                "Vídeos públicos normalmente funcionam sem login.\n"
+                "Se o YouTube pedir verificação anti-bot ('Sign in to confirm you're not a bot'),\n"
+                "conecte pela extensão ('Conectar Sessão YT') ou selecione um cookies.txt."
+            ),
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+            text_color=TEXT_MUTED,
+            justify="left",
+        ).grid(row=1, column=0, padx=20, pady=(0, 14), sticky="w")
+
+        card = ctk.CTkFrame(self, fg_color=BG_CARD, corner_radius=12, border_width=1, border_color=BORDER_SUBTLE)
+        card.grid(row=2, column=0, padx=20, pady=(0, 14), sticky="ew")
+        card.grid_columnconfigure(1, weight=1)
+
+        ctk.CTkLabel(
+            card,
+            text="Fonte:",
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            text_color=TEXT_MUTED,
+        ).grid(row=0, column=0, padx=(14, 10), pady=(14, 10), sticky="w")
+
+        self.source_var = ctk.StringVar(value=config_data.cookie_source_label)
+        ctk.CTkOptionMenu(
+            card,
+            values=list(COOKIE_SOURCE_OPTIONS.keys()),
+            variable=self.source_var,
+            fg_color=BG_INPUT,
+            button_color=BTN_SECONDARY,
+            button_hover_color=BTN_SECONDARY_HOVER,
+            command=lambda _v: self._sync_file_row(),
+        ).grid(row=0, column=1, columnspan=2, padx=(0, 14), pady=(14, 10), sticky="ew")
+
+        ctk.CTkLabel(
+            card,
+            text="Arquivo:",
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            text_color=TEXT_MUTED,
+        ).grid(row=1, column=0, padx=(14, 10), pady=(0, 14), sticky="w")
+
+        self.file_var = ctk.StringVar(value=config_data.cookie_file_path)
+        self.file_entry = ctk.CTkEntry(
+            card,
+            textvariable=self.file_var,
+            placeholder_text="Caminho para cookies.txt (formato Netscape)...",
+            fg_color=BG_INPUT,
+            border_color=BORDER_SUBTLE,
+        )
+        self.file_entry.grid(row=1, column=1, padx=(0, 8), pady=(0, 14), sticky="ew")
+
+        self.browse_btn = ctk.CTkButton(
+            card,
+            text="Selecionar...",
+            width=105,
+            height=30,
+            fg_color=BTN_SECONDARY,
+            hover_color=BTN_SECONDARY_HOVER,
+            command=self._choose_cookie_file,
+        )
+        self.browse_btn.grid(row=1, column=2, padx=(0, 14), pady=(0, 14))
+
+        ctk.CTkLabel(
+            self,
+            text="Dica: pela extensão FlowDownloader no Chrome, clique em 'Conectar Sessão YT' sem precisar exportar arquivos.",
+            font=ctk.CTkFont(family="Segoe UI", size=11),
+            text_color=TEXT_MUTED,
+            wraplength=500,
+            justify="left",
+        ).grid(row=3, column=0, padx=20, pady=(0, 14), sticky="w")
+
+        footer = ctk.CTkFrame(self, fg_color="transparent")
+        footer.grid(row=4, column=0, padx=20, pady=(0, 16), sticky="e")
+
+        ctk.CTkButton(
+            footer,
+            text="Cancelar",
+            width=100,
+            height=34,
+            fg_color=BTN_SECONDARY,
+            hover_color=BTN_SECONDARY_HOVER,
+            command=self.destroy,
+        ).pack(side="left", padx=(0, 8))
+
+        ctk.CTkButton(
+            footer,
+            text="Salvar",
+            width=110,
+            height=34,
+            fg_color=ACCENT_PRIMARY,
+            hover_color=ACCENT_HOVER,
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+            command=self._save,
+        ).pack(side="left")
+
+        self._sync_file_row()
+
+    def _sync_file_row(self) -> None:
+        is_file = COOKIE_SOURCE_OPTIONS.get(self.source_var.get()) == "file"
+        state = "normal" if is_file else "disabled"
+        self.file_entry.configure(state=state)
+        self.browse_btn.configure(state=state)
+
+    def _choose_cookie_file(self) -> None:
+        chosen = filedialog.askopenfilename(
+            title="Selecionar arquivo cookies.txt",
+            filetypes=[("Cookies Netscape", "*.txt"), ("Todos os arquivos", "*.*")],
+        )
+        if chosen:
+            self.file_var.set(chosen)
+            self.source_var.set("Arquivo cookies.txt")
+            self._sync_file_row()
+
+    def _save(self) -> None:
+        self._config_data.cookie_source_label = self.source_var.get()
+        self._config_data.cookie_file_path = str(Path(self.file_var.get().strip())) if self.file_var.get().strip() else ""
+        self._config_data.save()
+        self._on_saved()
         self.destroy()
 
 

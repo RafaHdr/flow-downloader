@@ -218,6 +218,38 @@ async function syncInstagramCookies() {
   });
 }
 
+async function syncYouTubeCookies() {
+  const settings = await getSettings();
+  if (!isLocalHostUrl(settings.ytUrl)) {
+    throw new Error("Por segurança, a sincronização automática só é permitida para servidor local (127.0.0.1/localhost).");
+  }
+  if (!chrome.cookies) {
+    throw new Error("Permissão de cookies indisponível no navegador.");
+  }
+  const cookies = await chrome.cookies.getAll({ domain: "youtube.com" });
+  const authNames = new Set([
+    "SID",
+    "HSID",
+    "SSID",
+    "APISID",
+    "SAPISID",
+    "__Secure-1PSID",
+    "__Secure-3PSID",
+    "LOGIN_INFO"
+  ]);
+  const hasSession = cookies.some((c) => authNames.has(c.name) && Boolean(c.value));
+  if (!hasSession) {
+    throw new Error(
+      "Nenhuma conta do YouTube logada nesta janela do Chrome. Abra youtube.com, faça login no Google e clique novamente."
+    );
+  }
+  const cookiesTxt = formatNetscapeCookies(cookies);
+  return apiRequest("yt", "/api/cookies/sync", {
+    method: "POST",
+    body: { cookies_txt: cookiesTxt }
+  });
+}
+
 async function enqueueAndTrackDownload(service, payload, tabId) {
   const task = await apiRequest(service, "/api/downloads", {
     method: "POST",
@@ -339,9 +371,13 @@ async function pollTrackedJobs() {
         changed = true;
 
         const needsCookies =
-          job.service === "ig" &&
           task.status === "Erro" &&
-          /sess[aã]o|login|cookies|resposta vazia/i.test(task.error_message || "");
+          ((job.service === "ig" &&
+            /sess[aã]o|login|cookies|resposta vazia/i.test(task.error_message || "")) ||
+            (job.service === "yt" &&
+              /not a bot|confirm.*bot|sign in|confirma[cç][aã]o de conta|cookies|autentica[cç][aã]o|login|sess[aã]o/i.test(
+                task.error_message || ""
+              )));
 
         notifyTab(job.tabId, {
           type: "FLOW_JOB_UPDATE",
@@ -597,10 +633,25 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true, result });
         break;
       }
+      case "FLOW_SYNC_YT_COOKIES": {
+        const result = await syncYouTubeCookies();
+        sendResponse({ ok: true, result });
+        break;
+      }
+      case "FLOW_CLEAR_YT_COOKIES": {
+        const result = await apiRequest("yt", "/api/cookies/sync", { method: "DELETE" });
+        sendResponse({ ok: true, result });
+        break;
+      }
       case "FLOW_RETRY_WITH_COOKIES": {
-        await syncInstagramCookies();
+        const targetSvc = msg.service === "yt" ? "yt" : "ig";
+        if (targetSvc === "yt") {
+          await syncYouTubeCookies();
+        } else {
+          await syncInstagramCookies();
+        }
         const tabId = msg.tabId ?? sender?.tab?.id ?? null;
-        const task = await enqueueAndTrackDownload(msg.service || "ig", msg.payload, tabId);
+        const task = await enqueueAndTrackDownload(targetSvc, msg.payload, tabId);
         sendResponse({ ok: true, task });
         break;
       }

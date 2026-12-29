@@ -15,7 +15,13 @@ from urllib.parse import parse_qs, urlparse
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadCancelled, DownloadError
 
-from config import APP_DIR, AUDIO_FORMAT_OPTIONS, RESOURCE_DIR, VIDEO_QUALITY_OPTIONS
+from config import (
+    APP_DIR,
+    AUDIO_FORMAT_OPTIONS,
+    COOKIE_SOURCE_OPTIONS,
+    RESOURCE_DIR,
+    VIDEO_QUALITY_OPTIONS,
+)
 
 PLAYLIST_FETCH_LIMIT = 200
 
@@ -180,6 +186,42 @@ def format_eta(seconds: float | int | None) -> str:
     return f"{secs}s"
 
 
+def translate_youtube_error(raw_msg: str) -> str:
+    """Turn technical yt-dlp YouTube failures into clear Portuguese instructions."""
+    clean_msg = re.sub(r"\x1b\[[0-9;]*m", "", raw_msg).strip()
+    lower = clean_msg.lower()
+    if "dpapi" in lower or "could not copy" in lower or "failed to decrypt" in lower:
+        return (
+            "Não foi possível ler os cookies diretamente desse navegador (bloqueio do Windows). "
+            "Use 'Conectar Sessão YT' na extensão ou 'Arquivo cookies.txt' em Cookies / Login."
+        )
+    if (
+        "not a bot" in lower
+        or "sign in to confirm" in lower
+        or "use --cookies" in lower
+        or "sign in" in lower
+        or "age-restricted" in lower
+        or "members-only" in lower
+    ):
+        return (
+            "O YouTube pediu confirmação de conta neste IP/vídeo (anti-bot). "
+            "Clique em 'Conectar Sessão YT' na extensão (com sua conta logada no youtube.com) "
+            "ou configure cookies em Cookies / Login."
+        )
+    return clean_msg or "Erro desconhecido ao processar link do YouTube."
+
+
+def _apply_cookie_options(opts: dict[str, Any], cookie_source_label: str, cookie_file_path: str) -> None:
+    mode = COOKIE_SOURCE_OPTIONS.get(cookie_source_label, "none")
+    if mode == "file":
+        path = Path(cookie_file_path.strip()) if cookie_file_path else None
+        if not path or not path.is_file():
+            raise ValueError("Arquivo cookies.txt não encontrado. Selecione o arquivo em Cookies / Login.")
+        opts["cookiefile"] = str(path)
+    elif mode in ("firefox", "chrome", "edge", "brave"):
+        opts["cookiesfrombrowser"] = (mode,)
+
+
 @dataclass
 class PlaylistEntry:
     index: int
@@ -217,6 +259,8 @@ class DownloadTask:
     selected_indices: list[int] | None = None
     playlist_total: int | None = None
     title: str = ""
+    cookie_source_label: str = "Nenhum (Público)"
+    cookie_file_path: str = ""
     task_id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
     status: str = "Na fila"
     progress: float = 0.0
@@ -244,16 +288,20 @@ class _QuietLogger:
 
     def warning(self, msg: str) -> None:
         if self._on_log and msg:
-            self._on_log(f"[aviso] {msg}")
+            clean = re.sub(r"\x1b\[[0-9;]*m", "", msg).strip()
+            self._on_log(f"[aviso] {clean}")
 
     def error(self, msg: str) -> None:
         if self._on_log and msg:
-            self._on_log(f"[erro] {msg}")
+            clean = re.sub(r"\x1b\[[0-9;]*m", "", msg).strip()
+            self._on_log(f"[erro] {clean}")
 
 
 def _extract_flat_playlist(
     playlist_url: str,
     on_log: Callable[[str], None] | None = None,
+    cookie_source_label: str = "Nenhum (Público)",
+    cookie_file_path: str = "",
 ) -> tuple[str | None, str | None, str | None, list[PlaylistEntry]]:
     """Fetch playlist title, uploader, thumbnail, and indexed entries quickly."""
     opts: dict[str, Any] = {
@@ -270,6 +318,7 @@ def _extract_flat_playlist(
     js_runtimes = detect_js_runtimes()
     if js_runtimes:
         opts["js_runtimes"] = js_runtimes
+    _apply_cookie_options(opts, cookie_source_label, cookie_file_path)
 
     with YoutubeDL(opts) as ydl:
         info = ydl.extract_info(playlist_url, download=False)
@@ -310,14 +359,24 @@ def _extract_flat_playlist(
     return p_title, p_uploader, first_thumb, entries
 
 
-def fetch_media_info(url: str, on_log: Callable[[str], None] | None = None) -> MediaInfo:
+def fetch_media_info(
+    url: str,
+    on_log: Callable[[str], None] | None = None,
+    cookie_source_label: str = "Nenhum (Público)",
+    cookie_file_path: str = "",
+) -> MediaInfo:
     """Fetch video or playlist metadata (including entries) without downloading media."""
     clean_url = validate_url(url)
     is_pure_playlist, has_list = is_youtube_playlist_url(clean_url)
     list_id = extract_list_id(clean_url)
 
     if is_pure_playlist:
-        p_title, p_uploader, thumb, entries = _extract_flat_playlist(clean_url, on_log=on_log)
+        p_title, p_uploader, thumb, entries = _extract_flat_playlist(
+            clean_url,
+            on_log=on_log,
+            cookie_source_label=cookie_source_label,
+            cookie_file_path=cookie_file_path,
+        )
         if not p_title and not entries:
             raise RuntimeError("Não foi possível carregar esta playlist. Verifique se ela é pública ou não listada.")
         return MediaInfo(
@@ -346,9 +405,13 @@ def fetch_media_info(url: str, on_log: Callable[[str], None] | None = None) -> M
     js_runtimes = detect_js_runtimes()
     if js_runtimes:
         opts["js_runtimes"] = js_runtimes
+    _apply_cookie_options(opts, cookie_source_label, cookie_file_path)
 
-    with YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(clean_url, download=False)
+    try:
+        with YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(clean_url, download=False)
+    except Exception as exc:
+        raise RuntimeError(translate_youtube_error(str(exc))) from exc
 
     if not info:
         raise RuntimeError("Não foi possível obter informações desta URL.")
@@ -372,7 +435,12 @@ def fetch_media_info(url: str, on_log: Callable[[str], None] | None = None) -> M
     if has_list and list_id and not list_id.startswith("RD"):
         try:
             p_url = f"https://www.youtube.com/playlist?list={list_id}"
-            p_title, _, _, p_entries = _extract_flat_playlist(p_url, on_log=on_log)
+            p_title, _, _, p_entries = _extract_flat_playlist(
+                p_url,
+                on_log=on_log,
+                cookie_source_label=cookie_source_label,
+                cookie_file_path=cookie_file_path,
+            )
         except Exception:
             p_entries = []
 
@@ -446,6 +514,8 @@ def build_ydl_options(
     js_runtimes = detect_js_runtimes()
     if js_runtimes:
         opts["js_runtimes"] = js_runtimes
+
+    _apply_cookie_options(opts, task.cookie_source_label, task.cookie_file_path)
 
     if task.media_type == "audio":
         audio_spec = AUDIO_FORMAT_OPTIONS.get(task.quality_label, AUDIO_FORMAT_OPTIONS["MP3 (320 kbps)"])
@@ -814,13 +884,13 @@ class DownloadManager:
             self._emit("task_cancelled", task, f"Cancelado: {task.title or task.url}")
         except DownloadError as exc:
             task.status = "Erro"
-            task.error_message = str(exc).strip()
+            task.error_message = translate_youtube_error(str(exc))
             task.speed_text = "--"
             task.eta_text = "--"
             self._emit("task_error", task, f"Erro em {task.title or task.url}: {task.error_message}")
         except Exception as exc:
             task.status = "Erro"
-            task.error_message = str(exc).strip()
+            task.error_message = translate_youtube_error(str(exc))
             task.speed_text = "--"
             task.eta_text = "--"
             self._emit("task_error", task, f"Falha inesperada: {task.error_message}")
