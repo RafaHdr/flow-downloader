@@ -99,7 +99,7 @@ async function apiRequest(service, path, options = {}) {
     const err = new Error(
       networkErr && networkErr.name === "AbortError"
         ? `${cfg.label} demorou para responder em ${cfg.baseUrl}.`
-        : `${cfg.label} offline em ${cfg.baseUrl}. Inicie os servidores da extensão ou o app desktop.`
+        : `${cfg.label} offline em ${cfg.baseUrl}. Rode INSTALAR.bat (1ª vez) e INICIAR_SERVIDORES.bat no PC (ou ajuste o servidor na aba Config).`
     );
     err.isNetwork = true;
     throw err;

@@ -4,7 +4,7 @@ Pacote completo para baixar vídeos, áudios, playlists, fotos e carrosséis dir
 
 ## O que está incluído
 
-- **`flow-extension/`** (`v1.1.2`) — Extensão Chrome/Edge MV3 com botões direto na aba:
+- **`flow-extension/`** (`v1.1.3`) — Extensão Chrome/Edge MV3 com botões direto na aba:
   - **YouTube & YouTube Music (`:8765`)**: MP4 (até 4K/1080p), MP3 320 kbps, M4A, FLAC e playlists completas.
   - **Instagram (`:8766`)**: Reels, Vídeos (original e H.264 compatível com WhatsApp), **Fotos e Carrosséis (JPG/PNG)**, áudio MP3 e sincronização opcional de sessão para posts que exigem login.
   - **TikTok (`:8767`)**: Vídeos **Sem Marca d'Água**, H.264 compatível com celular/WhatsApp e áudio MP3.
@@ -36,6 +36,14 @@ Pacote completo para baixar vídeos, áudios, playlists, fotos e carrosséis dir
 - **Python 3.10+** (marcar **"Add Python to PATH"** no instalador caso instale manualmente).
 - **FFmpeg** (necessário para converter MP3 e unir áudio/vídeo em 1080p+/4K).
 - **Node.js** (ou Deno — necessário para decodificação de streams do YouTube no `yt-dlp`).
+
+---
+
+## Por que aparece "Servidores Offline"?
+
+Uma extensão do navegador não executa `yt-dlp` / `FFmpeg` sozinha — ela envia o download para os 3 motores Python locais (`127.0.0.1:8765`, `:8766` e `:8767`). Se você carregou apenas a pasta `flow-extension` no Chrome sem rodar o instalador, vai aparecer offline.
+
+Para resolver em 1 passo: execute **`INSTALAR.bat`** (ele instala dependências, configura a inicialização automática com o Windows e confirma os 3 servidores online). Depois disso, sempre que precisar reiniciar manualmente, basta clicar em **`INICIAR_SERVIDORES.bat`** (ou **`INICIAR_OCULTO.vbs`**).
 
 ---
 

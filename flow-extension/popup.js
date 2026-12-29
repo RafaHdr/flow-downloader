@@ -116,7 +116,7 @@
     if (!status.online) {
       els.offlineBanner.textContent =
         status.error ||
-        "Servidor local offline. Execute iniciar_servidores_extensao.bat ou abra o app.";
+        "Servidores locais offline (8765/8766/8767). Rode INSTALAR.bat (1ª vez) e INICIAR_SERVIDORES.bat na pasta do projeto.";
       els.offlineBanner.classList.remove("hidden");
     } else if (status.authError) {
       els.offlineBanner.textContent = status.authError;
