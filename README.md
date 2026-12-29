@@ -4,8 +4,8 @@ Pacote completo para baixar vídeos, áudios, playlists, fotos e carrosséis dir
 
 ## O que está incluído
 
-- **`flow-extension/`** (`v1.1.3`) — Extensão Chrome/Edge MV3 com botões direto na aba:
-  - **YouTube & YouTube Music (`:8765`)**: MP4 (até 4K/1080p), MP3 320 kbps, M4A, FLAC e playlists completas.
+- **`flow-extension/`** (`v1.1.4`) — Extensão Chrome/Edge MV3 com botões direto na aba:
+  - **YouTube & YouTube Music (`:8765`)**: MP4 (até 4K/1080p), MP3 320 kbps, M4A, FLAC, playlists completas e botão **Conectar Sessão YT** (caso o YouTube peça confirmação anti-bot).
   - **Instagram (`:8766`)**: Reels, Vídeos (original e H.264 compatível com WhatsApp), **Fotos e Carrosséis (JPG/PNG)**, áudio MP3 e sincronização opcional de sessão para posts que exigem login.
   - **TikTok (`:8767`)**: Vídeos **Sem Marca d'Água**, H.264 compatível com celular/WhatsApp e áudio MP3.
 - **`yt-downloader/`** — Servidor + App Desktop TubeFlow (YouTube).
@@ -51,4 +51,5 @@ Para resolver em 1 passo: execute **`INSTALAR.bat`** (ele instala dependências,
 
 - **Extensão mostra Offline:** dê dois cliques em `INICIAR_SERVIDORES.bat` e veja as mensagens ou confira `flow-extension/launcher/servers.log`.
 - **Erro `Extension context invalidated`:** atualize a aba (F5) após atualizar a extensão em `chrome://extensions`.
+- **YouTube pedindo confirmação ("Sign in to confirm you're not a bot"):** entre na sua conta Google em `youtube.com` no navegador, abra a extensão → aba **YouTube** → clique em **Conectar Sessão YT** (ou clique direto em **Conectar YT e Tentar** no card da aba **Fila**).
 - **Instagram pedindo login em post restrito:** clique no ícone da extensão → aba **Instagram** → **Conectar Sessão IG** (com o Instagram aberto/logado no navegador).

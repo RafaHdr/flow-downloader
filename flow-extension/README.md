@@ -4,7 +4,7 @@ Extensão Manifest V3 que adiciona botões de download **direto dentro das abas 
 
 ## Recursos
 
-- **YouTube (`youtube.com`, `m.youtube.com`, `music.youtube.com`)**: `Baixar MP4`, `MP3` e menu `▾` (`4K`, `1080p`, `720p`, `M4A`, `FLAC` e **Baixar Playlist Inteira**) + dock em Shorts/Playlists/Music.
+- **YouTube (`youtube.com`, `m.youtube.com`, `music.youtube.com`)**: `Baixar MP4`, `MP3`, menu `▾` (`4K`, `1080p`, `720p`, `M4A`, `FLAC` e **Baixar Playlist Inteira**), dock em Shorts/Playlists/Music e sincronização opcional **Conectar Sessão YT**.
 - **Instagram (`instagram.com`)**: botões rápidos nos cards do feed (`Baixar Foto`, `Baixar MP4`, `H.264`, `MP3`), suporte a fotos/carrosséis (JPG/PNG), dock em Reels/Posts/Stories e botão opcional **Conectar Sessão IG**.
 - **TikTok (`tiktok.com`)**: botões direto no feed e dock flutuante com **Sem Marca** (sem marca d'água), **H.264** e **MP3**.
 - **Salvamento Automático**: baixa o `.mp4`, `.mp3` ou `.zip` direto para a barra de downloads do navegador.
