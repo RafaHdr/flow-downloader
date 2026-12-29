@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: instaflow-downloader
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    envVars:
+      - key: INSTAFLOW_PIN
+        sync: false

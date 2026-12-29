@@ -1,0 +1,325 @@
+.flow-yt-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  position: relative;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  vertical-align: middle;
+}
+
+.flow-pill-btn {
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #181b22;
+  color: #f3f4f6;
+  border-radius: 18px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.flow-pill-btn:hover {
+  background: #252a34;
+}
+
+.flow-pill-btn.flow-accent-yt {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
+.flow-pill-btn.flow-accent-yt:hover {
+  background: #be123c;
+}
+
+.flow-pill-btn.flow-accent-ig {
+  background: #e1306c;
+  border-color: #e1306c;
+  color: #ffffff;
+}
+
+.flow-pill-btn.flow-accent-ig:hover {
+  background: #c12358;
+}
+
+.flow-pill-btn.flow-icon-btn {
+  padding: 0 10px;
+}
+
+.flow-dropdown-menu {
+  position: absolute;
+  top: 42px;
+  right: 0;
+  min-width: 240px;
+  background: #161b22;
+  border: 1px solid #2a323e;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  z-index: 2147483640;
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.flow-dropdown-menu.open {
+  display: flex;
+}
+
+.flow-menu-section {
+  font-size: 11px;
+  color: #9ca3af;
+  font-weight: 700;
+  padding: 6px 10px 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.flow-menu-item {
+  border: none;
+  background: transparent;
+  color: #f3f4f6;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.flow-menu-item:hover {
+  background: #252d3a;
+}
+
+.flow-floating-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483645;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(14, 17, 23, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid #2a323e;
+  border-radius: 999px;
+  padding: 6px 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.flow-dock-btn {
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f3f4f6;
+  background: #252d3a;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.flow-dock-btn:hover {
+  background: #323d4e;
+}
+
+.flow-dock-btn.yt {
+  background: #e11d48;
+  color: #ffffff;
+}
+
+.flow-dock-btn.yt:hover {
+  background: #be123c;
+}
+
+.flow-dock-btn.ig {
+  background: #e1306c;
+  color: #ffffff;
+}
+
+.flow-dock-btn.ig:hover {
+  background: #c12358;
+}
+
+.flow-dock-btn.tt {
+  background: #fe2c55;
+  color: #ffffff;
+}
+
+.flow-dock-btn.tt:hover {
+  background: #e11d48;
+}
+
+.flow-ig-card-bar,
+.flow-tt-card-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 12px 4px;
+  padding: 4px 6px;
+  background: rgba(14, 17, 23, 0.88);
+  border: 1px solid #2a323e;
+  border-radius: 999px;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  position: relative;
+  z-index: 20;
+}
+
+.flow-ig-mini-btn,
+.flow-tt-mini-btn {
+  border: none;
+  background: #252d3a;
+  color: #f3f4f6;
+  border-radius: 999px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flow-ig-mini-btn:hover,
+.flow-tt-mini-btn:hover {
+  background: #323d4e;
+}
+
+.flow-ig-mini-btn.primary {
+  background: #e1306c;
+  color: #ffffff;
+}
+
+.flow-ig-mini-btn.primary:hover {
+  background: #c12358;
+}
+
+.flow-tt-mini-btn.primary {
+  background: #fe2c55;
+  color: #ffffff;
+}
+
+.flow-tt-mini-btn.primary:hover {
+  background: #e11d48;
+}
+
+#flow-dl-toast-host {
+  position: fixed;
+  right: 20px;
+  bottom: 72px;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  pointer-events: none;
+}
+
+.flow-toast-card {
+  pointer-events: auto;
+  background: #161b22;
+  color: #f3f4f6;
+  border: 1px solid #2a323e;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.flow-toast-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flow-toast-title {
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.flow-toast-close {
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.flow-toast-meta {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.flow-toast-meta.error {
+  color: #fca5a5;
+}
+
+.flow-toast-meta.done {
+  color: #4ade80;
+}
+
+.flow-toast-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #0e1117;
+  overflow: hidden;
+}
+
+.flow-toast-fill {
+  height: 100%;
+  width: 0%;
+  background: #e11d48;
+  transition: width 0.2s ease;
+}
+
+.flow-toast-fill.ig {
+  background: #e1306c;
+}
+
+.flow-toast-fill.tt {
+  background: #fe2c55;
+}
+
+.flow-toast-fill.done {
+  background: #22c55e;
+}
+
+.flow-toast-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.flow-toast-btn {
+  border: none;
+  border-radius: 6px;
+  background: #252d3a;
+  color: #f3f4f6;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+.flow-toast-btn:hover {
+  background: #323d4e;
+}

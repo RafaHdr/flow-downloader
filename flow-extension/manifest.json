@@ -1,0 +1,80 @@
+{
+  "manifest_version": 3,
+  "name": "FlowDownloader — YT, IG & TikTok na Aba",
+  "version": "1.1.2",
+  "description": "Baixe vídeos, músicas, playlists do YouTube, Reels/fotos/carrosséis do Instagram e vídeos do TikTok sem marca d'água direto na aba.",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "storage",
+    "downloads",
+    "notifications",
+    "alarms",
+    "cookies",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*",
+    "https://music.youtube.com/*",
+    "https://instagram.com/*",
+    "https://*.instagram.com/*",
+    "https://tiktok.com/*",
+    "https://*.tiktok.com/*",
+    "https://vm.tiktok.com/*",
+    "https://vt.tiktok.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FlowDownloader (YouTube, Instagram & TikTok)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*",
+        "https://music.youtube.com/*"
+      ],
+      "css": ["content/overlay.css"],
+      "js": ["content/shared.js", "content/youtube.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*",
+        "https://m.instagram.com/*"
+      ],
+      "css": ["content/overlay.css"],
+      "js": ["content/shared.js", "content/instagram.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://tiktok.com/*",
+        "https://*.tiktok.com/*"
+      ],
+      "css": ["content/overlay.css"],
+      "js": ["content/shared.js", "content/tiktok.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

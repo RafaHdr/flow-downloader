@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tubeflow-downloader
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    envVars:
+      - key: TUBEFLOW_PIN
+        sync: false

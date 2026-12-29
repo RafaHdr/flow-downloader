@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="igGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F56040"/>
+      <stop offset="55%" stop-color="#E1306C"/>
+      <stop offset="100%" stop-color="#833AB4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#0E1117"/>
+  <rect x="44" y="44" width="424" height="424" rx="96" fill="url(#igGrad)"/>
+  <rect x="96" y="96" width="320" height="320" rx="76" fill="none" stroke="#FFFFFF" stroke-width="26"/>
+  <path d="M256 174v124m0 0l-46-46m46 46l46-46M190 342h132" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

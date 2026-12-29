@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>FlowDownloader</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-root">
+    <header class="pop-header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="FlowDownloader" class="brand-img" />
+        <div>
+          <h1>FlowDownloader</h1>
+          <div class="status-pills">
+            <span id="ytStatusPill" class="pill offline">YT: Offline</span>
+            <span id="igStatusPill" class="pill offline">IG: Offline</span>
+            <span id="ttStatusPill" class="pill offline">TT: Offline</span>
+          </div>
+        </div>
+      </div>
+      <button id="refreshStatusBtn" class="icon-btn" type="button" title="Atualizar conexão">↻</button>
+    </header>
+
+    <nav class="tab-nav">
+      <button class="nav-btn active" data-tab="download" type="button">Baixar</button>
+      <button class="nav-btn" data-tab="queue" type="button">Fila</button>
+      <button class="nav-btn" data-tab="settings" type="button">Config</button>
+    </nav>
+
+    <main id="tabDownload" class="tab-panel">
+      <div class="service-switch">
+        <button id="svcYtBtn" class="svc-btn yt active" type="button">YouTube</button>
+        <button id="svcIgBtn" class="svc-btn ig" type="button">Instagram</button>
+        <button id="svcTtBtn" class="svc-btn tt" type="button">TikTok</button>
+      </div>
+
+      <div class="url-box">
+        <input id="urlInput" type="url" placeholder="URL da aba atual ou cole um link..." />
+        <button id="analyzeBtn" class="btn btn-secondary" type="button">Analisar</button>
+      </div>
+
+      <div id="offlineBanner" class="banner hidden"></div>
+
+      <section id="igSessionBar" class="session-bar hidden">
+        <span id="igSessionText" class="muted">Sessão IG: Pública (sem login)</span>
+        <div class="session-btns">
+          <button id="syncIgCookiesBtn" class="mini-btn ig" type="button">Conectar Sessão IG</button>
+          <button id="clearIgCookiesBtn" class="mini-btn hidden" type="button">Sair</button>
+        </div>
+      </section>
+
+      <section id="previewBox" class="card hidden">
+        <div class="preview-row">
+          <img id="previewThumb" class="thumb" alt="" />
+          <div class="preview-meta">
+            <div id="previewTitle" class="preview-title"></div>
+            <div id="previewSub" class="muted"></div>
+          </div>
+        </div>
+        <div id="entriesBox" class="entries-box hidden">
+          <div class="entries-head">
+            <span id="entriesCount" class="muted"></span>
+            <div class="entries-btns">
+              <button id="entriesAllBtn" class="mini-btn" type="button">Todos</button>
+              <button id="entriesNoneBtn" class="mini-btn" type="button">Limpar</button>
+            </div>
+          </div>
+          <div id="entriesList" class="entries-list"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="mode-switch">
+          <button id="modeVideoBtn" class="mode-btn active" type="button">Vídeo (MP4)</button>
+          <button id="modePhotoBtn" class="mode-btn hidden" type="button">Foto</button>
+          <button id="modeAudioBtn" class="mode-btn" type="button">Áudio / Música</button>
+        </div>
+
+        <label class="field">
+          <span>Qualidade / Formato</span>
+          <select id="qualitySelect"></select>
+        </label>
+
+        <div class="checks">
+          <label id="playlistCheckRow" class="check-row">
+            <input id="playlistCheck" type="checkbox" />
+            <span>Baixar playlist inteira</span>
+          </label>
+          <label class="check-row">
+            <input id="embedCheck" type="checkbox" checked />
+            <span>Incorporar capa e metadados</span>
+          </label>
+        </div>
+
+        <button id="startDownloadBtn" class="btn btn-primary full" type="button">Baixar Agora</button>
+      </section>
+    </main>
+
+    <main id="tabQueue" class="tab-panel hidden">
+      <div id="queueList" class="queue-list">
+        <p class="empty-msg">Nenhum download encontrado.</p>
+      </div>
+    </main>
+
+    <main id="tabSettings" class="tab-panel hidden">
+      <div class="card settings-card">
+        <label class="field">
+          <span>Servidor YouTube (TubeFlow)</span>
+          <input id="ytUrlInput" type="url" placeholder="http://127.0.0.1:8765" />
+        </label>
+        <label class="field">
+          <span>PIN YouTube (opcional)</span>
+          <input id="ytPinInput" type="password" placeholder="Vazio se sem PIN" />
+        </label>
+        <label class="field">
+          <span>Servidor Instagram (InstaFlow)</span>
+          <input id="igUrlInput" type="url" placeholder="http://127.0.0.1:8766" />
+        </label>
+        <label class="field">
+          <span>PIN Instagram (opcional)</span>
+          <input id="igPinInput" type="password" placeholder="Vazio se sem PIN" />
+        </label>
+        <label class="field">
+          <span>Servidor TikTok (TikFlow)</span>
+          <input id="ttUrlInput" type="url" placeholder="http://127.0.0.1:8767" />
+        </label>
+        <label class="field">
+          <span>PIN TikTok (opcional)</span>
+          <input id="ttPinInput" type="password" placeholder="Vazio se sem PIN" />
+        </label>
+        <label class="check-row">
+          <input id="autoSaveCheck" type="checkbox" checked />
+          <span>Baixar automaticamente no navegador ao concluir</span>
+        </label>
+        <button id="saveSettingsBtn" class="btn btn-primary full" type="button">Salvar Configurações</button>
+        <p id="settingsSavedMsg" class="muted center hidden"></p>
+      </div>
+    </main>
+
+    <div id="popupToast" class="pop-toast hidden"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

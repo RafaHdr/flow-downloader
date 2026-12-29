@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#E11D48" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>TubeFlow Downloader</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/icon.svg" alt="TubeFlow" class="brand-icon" />
+        <div>
+          <h1>TubeFlow</h1>
+          <p id="envStatus" class="subtitle">Conectando ao servidor...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="installBtn" class="btn btn-secondary hidden" type="button">Instalar App</button>
+        <button id="pinResetBtn" class="btn btn-secondary hidden" type="button">PIN</button>
+      </div>
+    </header>
+
+    <section class="card url-card">
+      <div class="url-row">
+        <input
+          id="urlInput"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          placeholder="Cole o link do vídeo, música ou playlist do YouTube..."
+        />
+        <button id="pasteBtn" class="btn btn-secondary" type="button">Colar</button>
+      </div>
+      <div class="url-actions">
+        <button id="analyzeBtn" class="btn btn-secondary" type="button">Analisar Link</button>
+        <button id="downloadBtn" class="btn btn-primary" type="button">Baixar Agora</button>
+      </div>
+    </section>
+
+    <section id="previewCard" class="card preview-card hidden">
+      <img id="previewThumb" class="preview-thumb" alt="Miniatura" />
+      <div class="preview-info">
+        <h2 id="previewTitle">Título</h2>
+        <p id="previewMeta" class="muted"></p>
+        <p id="previewQualities" class="accent-info"></p>
+      </div>
+    </section>
+
+    <section id="playlistCard" class="card playlist-card hidden">
+      <div class="playlist-header">
+        <div>
+          <h3 id="playlistHeading">Playlist detectada</h3>
+          <p id="playlistSubheading" class="muted"></p>
+        </div>
+        <label class="switch-row">
+          <input id="playlistToggle" type="checkbox" checked />
+          <span>Baixar playlist inteira</span>
+        </label>
+      </div>
+      <div id="playlistControls" class="playlist-controls">
+        <input id="playlistFilter" type="search" placeholder="Filtrar faixas da playlist..." />
+        <div class="playlist-bulk-btns">
+          <button id="selectAllBtn" class="btn btn-sm btn-secondary" type="button">Marcar Todas</button>
+          <button id="deselectAllBtn" class="btn btn-sm btn-secondary" type="button">Limpar</button>
+        </div>
+      </div>
+      <div id="playlistList" class="playlist-list"></div>
+    </section>
+
+    <section class="card options-card">
+      <div class="segmented" role="tablist" aria-label="Formato">
+        <button id="modeVideoBtn" class="seg-btn active" type="button">Vídeo (MP4)</button>
+        <button id="modeAudioBtn" class="seg-btn" type="button">Música (Áudio)</button>
+      </div>
+
+      <div class="options-grid">
+        <label class="field">
+          <span>Qualidade / Formato</span>
+          <select id="qualitySelect"></select>
+        </label>
+        <label class="switch-row field-switch">
+          <input id="embedMetadataToggle" type="checkbox" checked />
+          <span>Incorporar capa e metadados</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card queue-card">
+      <div class="queue-header">
+        <h3 id="queueTitle">Downloads (0)</h3>
+        <button id="refreshBtn" class="btn btn-sm btn-secondary" type="button">Atualizar</button>
+      </div>
+      <div id="queueList" class="queue-list">
+        <p class="empty-msg">Nenhum download na fila ainda.</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="pinModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Acesso protegido</h3>
+      <p class="muted">Digite o PIN configurado no servidor TubeFlow para continuar.</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN de acesso" />
+      <button id="pinSubmitBtn" class="btn btn-primary" type="button">Entrar</button>
+      <p id="pinError" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
