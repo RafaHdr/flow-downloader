@@ -212,10 +212,19 @@ async function syncInstagramCookies() {
     throw new Error("Nenhuma conta do Instagram logada nesta janela do Chrome. Faça login no Instagram primeiro.");
   }
   const cookiesTxt = formatNetscapeCookies(cookies);
-  return apiRequest("ig", "/api/cookies/sync", {
-    method: "POST",
-    body: { cookies_txt: cookiesTxt }
-  });
+  try {
+    return await apiRequest("ig", "/api/cookies/sync", {
+      method: "POST",
+      body: { cookies_txt: cookiesTxt }
+    });
+  } catch (err) {
+    if (err && err.status === 404) {
+      throw new Error(
+        "Servidor InstaFlow (:8766) desatualizado. Atualize a pasta pelo GitHub e execute INICIAR_SERVIDORES.bat."
+      );
+    }
+    throw err;
+  }
 }
 
 async function syncYouTubeCookies() {
@@ -244,10 +253,19 @@ async function syncYouTubeCookies() {
     );
   }
   const cookiesTxt = formatNetscapeCookies(cookies);
-  return apiRequest("yt", "/api/cookies/sync", {
-    method: "POST",
-    body: { cookies_txt: cookiesTxt }
-  });
+  try {
+    return await apiRequest("yt", "/api/cookies/sync", {
+      method: "POST",
+      body: { cookies_txt: cookiesTxt }
+    });
+  } catch (err) {
+    if (err && err.status === 404) {
+      throw new Error(
+        "Servidor TubeFlow (:8765) está rodando numa versão antiga sem /api/cookies/sync. Atualize os arquivos do GitHub na mesma pasta e execute INICIAR_SERVIDORES.bat."
+      );
+    }
+    throw err;
+  }
 }
 
 async function enqueueAndTrackDownload(service, payload, tabId) {
